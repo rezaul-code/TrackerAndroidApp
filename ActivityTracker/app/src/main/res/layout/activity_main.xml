@@ -67,14 +67,15 @@
         android:layout_height="wrap_content"
         android:text="Add Activity"
         android:textSize="18sp"
+        android:layout_marginBottom="12dp"
         android:backgroundTint="#FF9800"/>
-
 
     <Button
         android:id="@+id/btnViewSummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="View Full History"
-        android:layout_marginTop="24dp"/>
+        android:textSize="18sp"
+        android:backgroundTint="#2196F3"/>
 
 </LinearLayout>

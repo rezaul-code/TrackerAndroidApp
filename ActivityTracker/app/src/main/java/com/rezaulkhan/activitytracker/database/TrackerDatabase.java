@@ -123,35 +123,56 @@ public class TrackerDatabase extends SQLiteOpenHelper {
 
     // --- PASTE THE NEW METHOD BELOW THIS LINE ---
     public List<DailySummary> getAllDailySummaries() {
-        List<DailySummary> summaryList = new ArrayList<>();
+        List<DailySummary> summaries = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
 
-        String query = "SELECT date, " +
-                "SUM(calories_consumed) AS total_consumed, " +
-                "SUM(calories_burned) AS total_burned " +
-                "FROM (" +
-                "  SELECT date, calories AS calories_consumed, 0 AS calories_burned FROM " + TABLE_FOOD_LOG +
-                "  UNION ALL " +
-                "  SELECT date, 0 AS calories_consumed, calories_burned FROM " + TABLE_ACTIVITY_LOG +
-                ") " +
-                "GROUP BY date " +
-                "ORDER BY date DESC";
+        // Get all unique dates from both tables
+        String query = "SELECT DISTINCT " + KEY_DATE + " FROM " + TABLE_FOOD_LOG +
+                " UNION SELECT DISTINCT " + KEY_DATE + " FROM " + TABLE_ACTIVITY_LOG +
+                " ORDER BY " + KEY_DATE + " DESC";
 
         Cursor cursor = db.rawQuery(query, null);
 
         if (cursor.moveToFirst()) {
             do {
-                @SuppressLint("Range") String date = cursor.getString(cursor.getColumnIndex("date"));
-                @SuppressLint("Range") double consumed = cursor.getDouble(cursor.getColumnIndex("total_consumed"));
-                @SuppressLint("Range") double burned = cursor.getDouble(cursor.getColumnIndex("total_burned"));
-
-                summaryList.add(new DailySummary(date, consumed, burned));
+                String date = cursor.getString(0);
+                double consumed = getCaloriesConsumedByDate(date);
+                double burned = getCaloriesBurnedByDate(date);
+                summaries.add(new DailySummary(date, consumed, burned));
             } while (cursor.moveToNext());
         }
 
         cursor.close();
         db.close();
-        return summaryList;
+        return summaries;
+    }
+
+    private double getCaloriesConsumedByDate(String date) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        double total = 0;
+
+        Cursor cursor = db.rawQuery("SELECT SUM(" + KEY_CALORIES + ") FROM " + TABLE_FOOD_LOG +
+                " WHERE " + KEY_DATE + " = ?", new String[]{date});
+
+        if (cursor.moveToFirst()) {
+            total = cursor.getDouble(0);
+        }
+        cursor.close();
+        return total;
+    }
+
+    private double getCaloriesBurnedByDate(String date) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        double total = 0;
+
+        Cursor cursor = db.rawQuery("SELECT SUM(" + KEY_CALORIES_BURNED + ") FROM " + TABLE_ACTIVITY_LOG +
+                " WHERE " + KEY_DATE + " = ?", new String[]{date});
+
+        if (cursor.moveToFirst()) {
+            total = cursor.getDouble(0);
+        }
+        cursor.close();
+        return total;
     }
 
 }
